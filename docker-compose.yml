@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Service ของ backend (nodejs/express)
+  backend:
+    build: ./backend # สร้าง image จาก Dockerfile ในโฟลเดอร์ backend
+    container_name: mern-backend
+    ports:
+      - "5000:5000" # Map port 5000 ของเครื่องเรากับ port 5000 ใน container
+    volumes:
+      - ./backend:/app # Mount โฟลเดอร์ backend ของเราเข้าไปใน /app ของ container
+      - /app/node_modules # ไม่ Mount node_modules เพื่อใช้ที่ติดตั้งใน container
+    env_file:
+      - ./backend/.env # อ่านค่า Environment Variables จากไฟล์ .env
+    depends_on:
+      - mongo # ให้รอจนกว่า service 'mongo' จะพร้อมใช้งาน
+
+  # Service ของ frontend (React)
+  frontend:
+    build: ./frontend # สร้าง image จาก Dockerfile ในโฟลเดอร์ frontend
+    container_name: mern-frontend
+    ports:
+      - "5173:5173" # Map port 5173 ของเครื่องเรากับ port 5173 ใน container
+    volumes:
+      - ./frontend:/app # Mount โฟลเดอร์ frontend เพื่อทำให้ hot-reload ทำงาน
+      - /app/node_modules
+    depends_on:
+      - backend # รอให้ backend พร้อมทำงานก่อน
+
+  # Service ของ Database (MongoDB)
+  mongo:
+    image: mongo:latest # ใช้  Official Image ของ MongoDB
+    container_name: mern-mongo
+    ports: 
+      - "27017:27017" # Map port 27107 (default ของ Mongo)
+    volumes:
+      - mongo-data:/data/db # สร้าง volume ชื่อ 'mongo-data' เพื่อเก็บข้อมูลถาวร
+
+# กำหนด volumes ที่จะใช้
+volumes:
+  mongo-data:
